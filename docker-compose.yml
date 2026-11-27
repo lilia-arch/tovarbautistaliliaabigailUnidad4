@@ -1,0 +1,58 @@
+services:
+  app1:
+    build: .
+    container_name: coffeetime_app1
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - sesiones:/var/lib/php/sessions
+    depends_on:
+      db:
+        condition: service_healthy
+
+  app2:
+    build: .
+    container_name: coffeetime_app2
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - sesiones:/var/lib/php/sessions
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: mariadb:10.11
+    container_name: coffeetime_db
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: coffeeapp_db
+      MARIADB_USER: coffeeuser
+      MARIADB_PASSWORD: ${DB_PASSWORD}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    volumes:
+      - datos:/var/lib/mysql
+      - ./coffeeapp_db.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  nginx:
+    image: nginx:alpine
+    container_name: coffeetime_nginx
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:80"
+      - "127.0.0.1:443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./certs:/etc/nginx/certs:ro
+    depends_on:
+      - app1
+      - app2
+
+volumes:
+  datos:
+  sesiones:

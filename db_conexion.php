@@ -2,24 +2,30 @@
 
 class Conexion {
 
-    private $host = "localhost";
-    private $dbname = "coffeeapp_db";
-    private $usuario = "root";
-    private $contrasena = "";
-
     public function getConexion() {
+
+        $host = getenv("DB_HOST");
+        $dbname = getenv("DB_NAME");
+        $usuario = getenv("DB_USER");
+        $contrasena = getenv("DB_PASSWORD");
+
         try {
+
             $conexion = new PDO(
-                "mysql:host={$this->host};dbname={$this->dbname};charset=utf8mb4",
-                $this->usuario,
-                $this->contrasena
+                "mysql:host=$host;dbname=$dbname;charset=utf8mb4",
+                $usuario,
+                $contrasena
             );
 
-            $conexion->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+            $conexion->setAttribute(
+                PDO::ATTR_ERRMODE,
+                PDO::ERRMODE_EXCEPTION
+            );
 
             return $conexion;
 
         } catch (PDOException $e) {
+
             error_log($e->getMessage());
             throw $e;
         }
